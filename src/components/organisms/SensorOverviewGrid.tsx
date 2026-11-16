@@ -6,7 +6,7 @@ import {
   formatTempStatus,
   formatHumidityStatus,
 } from '@/lib/helpers';
-import { Eye, Sun, Thermometer, Droplets, ShieldAlert } from 'lucide-react';
+import { Eye, Sun, Thermometer, Droplets } from 'lucide-react';
 
 export interface SensorOverviewGridProps {
   currentReading: SensorReading | null;

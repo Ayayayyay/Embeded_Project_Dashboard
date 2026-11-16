@@ -1,6 +1,6 @@
 import React from 'react';
 import { useSensorData } from '@/lib/hooks';
-import { useHardwareConfigQuery } from '@/services/sensors';
+import { ESP32_HARDWARE_CONFIG } from '@/lib/constants/sensor.constants';
 import { Header, ConnectionControl } from '@/components/molecules';
 import {
   SensorOverviewGrid,
@@ -8,24 +8,23 @@ import {
   SerialConsole,
   SystemTelemetryPanel,
 } from '@/components/organisms';
-import { AlertTriangle, Bell } from 'lucide-react';
+import { Bell } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
   const {
     currentReading,
     history,
-    connectionMode,
-    serialLogs,
+    connectionStatus,
+    firebaseError,
+    lastUpdated,
+    telemetryLogs,
     stats,
     isPaused,
-    serial,
-    setConnectionMode,
-    clearLogs,
     togglePause,
+    clearLogs,
     resetStats,
+    reconnect,
   } = useSensorData();
-
-  const { data: hardwareConfig } = useHardwareConfigQuery();
 
   const isMotionActive = currentReading?.pir === 'DETECTED';
 
@@ -34,16 +33,14 @@ export const DashboardPage: React.FC = () => {
       {/* 1. Official Header */}
       <Header onResetStats={resetStats} />
 
-      {/* 2. Connection Bar (Web Serial USB / Simulator) */}
+      {/* 2. Connection Bar (Firebase Realtime Database / Node_01) */}
       <ConnectionControl
-        mode={connectionMode}
-        onSetMode={setConnectionMode}
-        onConnectSerial={serial.connect}
-        onDisconnectSerial={serial.disconnect}
-        serialError={serial.error}
-        isSerialSupported={serial.isSupported}
+        status={connectionStatus}
+        firebaseError={firebaseError}
+        lastUpdated={lastUpdated}
         isPaused={isPaused}
         onTogglePause={togglePause}
+        onReconnect={reconnect}
       />
 
       {/* 3. Motion Detection Alert Banner */}
@@ -75,12 +72,10 @@ export const DashboardPage: React.FC = () => {
       <HistoryChart data={history} />
 
       {/* 6. Hardware Pinout & Session Telemetry */}
-      {hardwareConfig && (
-        <SystemTelemetryPanel stats={stats} config={hardwareConfig} />
-      )}
+      <SystemTelemetryPanel stats={stats} config={ESP32_HARDWARE_CONFIG} />
 
-      {/* 7. ESP32 Serial Stream Monitor */}
-      <SerialConsole logs={serialLogs} onClear={clearLogs} />
+      {/* 7. ESP32 Firebase Stream Monitor */}
+      <SerialConsole logs={telemetryLogs} onClear={clearLogs} />
     </div>
   );
 };

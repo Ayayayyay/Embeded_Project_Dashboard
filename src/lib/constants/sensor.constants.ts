@@ -1,5 +1,7 @@
 import { HardwareConfig } from '../types/types';
 
+export const FIREBASE_NODE_PATH = 'live_status/Node_01';
+
 export const ESP32_HARDWARE_CONFIG: HardwareConfig = {
   pirPin: 27,
   ldrPin: 32,
@@ -7,6 +9,7 @@ export const ESP32_HARDWARE_CONFIG: HardwareConfig = {
   dhtType: 'DHT11',
   baudRate: 115200,
   intervalMs: 2000,
+  firebasePath: `/${FIREBASE_NODE_PATH}`,
 };
 
 export const SENSOR_THRESHOLDS = {
@@ -19,4 +22,4 @@ export const SENSOR_THRESHOLDS = {
 };
 
 export const MAX_HISTORY_POINTS = 30; // 30 points * 2s = 1 minute live window
-export const MAX_SERIAL_LOGS = 100;
+export const MAX_TELEMETRY_LOGS = 100;

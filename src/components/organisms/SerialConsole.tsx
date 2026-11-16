@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Card, Button, Badge } from '../atoms';
-import { SerialLogEntry } from '@/lib/types/types';
+import { TelemetryLogEntry } from '@/lib/types/types';
 import { Terminal, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
+import { FIREBASE_NODE_PATH } from '@/lib/constants/sensor.constants';
 
 export interface SerialConsoleProps {
-  logs: SerialLogEntry[];
+  logs: TelemetryLogEntry[];
   onClear: () => void;
 }
 
@@ -17,10 +18,13 @@ export const SerialConsole: React.FC<SerialConsoleProps> = ({ logs, onClear }) =
         <div className="flex items-center gap-2">
           <Terminal className="w-4 h-4 text-emerald-400" />
           <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-            ESP32 Serial Stream Monitor
+            ESP32 Firebase Realtime Stream
           </h3>
+          <Badge variant="outline" className="text-[10px] font-mono text-cyan-400 border-cyan-900/60">
+            /{FIREBASE_NODE_PATH}
+          </Badge>
           <Badge variant="outline" className="text-[10px] font-mono">
-            {logs.length} logs
+            {logs.length} events
           </Badge>
         </div>
 
@@ -43,7 +47,7 @@ export const SerialConsole: React.FC<SerialConsoleProps> = ({ logs, onClear }) =
       {isOpen && (
         <div className="mt-3 bg-slate-950 rounded-xl p-3 font-mono text-xs max-h-48 overflow-y-auto space-y-1 border border-slate-800/60">
           {logs.length === 0 ? (
-            <div className="text-slate-600 italic">No incoming serial logs...</div>
+            <div className="text-slate-600 italic">No incoming telemetry logs...</div>
           ) : (
             logs.map((log) => (
               <div key={log.id} className="flex items-start gap-2 leading-relaxed">
