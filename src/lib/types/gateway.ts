@@ -5,7 +5,6 @@ export interface GatewayConfig {
   nodeId: string;           // 'Node_01', 'Node_02'
   firebasePath: string;     // 'live_status/Node_01', 'live_status/Node_02'
   status: 'online' | 'offline' | 'standby';
-  location: string;         // 'CEDT Lab 302', 'Outpost Alpha'
   model: string;            // 'ESP32-WROOM-32D'
   firmware: string;         // 'CEDT-v1.2.0'
   macAddress: string;       // '24:6F:28:B0:9C:A4'

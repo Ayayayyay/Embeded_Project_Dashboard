@@ -26,6 +26,7 @@ export interface SidebarProps {
   selectedGateway?: GatewayConfig;
   onSelectGateway?: (gw: GatewayConfig) => void;
   onAddNewGateway?: () => void;
+  onDeleteGateway?: (gw: GatewayConfig) => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -38,6 +39,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   selectedGateway,
   onSelectGateway,
   onAddNewGateway,
+  onDeleteGateway,
 }) => {
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     devices: true,
@@ -106,6 +108,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             selectedGateway={selectedGateway}
             onSelectGateway={onSelectGateway}
             onAddNewGateway={onAddNewGateway}
+            onDeleteGateway={onDeleteGateway}
             variant="sidebar"
           />
         </div>

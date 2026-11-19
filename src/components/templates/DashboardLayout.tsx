@@ -17,6 +17,7 @@ export interface DashboardLayoutProps {
   selectedGateway?: GatewayConfig;
   onSelectGateway?: (gw: GatewayConfig) => void;
   onAddNewGateway?: () => void;
+  onDeleteGateway?: (gw: GatewayConfig) => void;
   children: React.ReactNode;
 }
 
@@ -28,6 +29,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   selectedGateway,
   onSelectGateway,
   onAddNewGateway,
+  onDeleteGateway,
   children,
 }) => {
   const [collapsed, setCollapsed] = useState(false);
@@ -45,6 +47,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         selectedGateway={selectedGateway}
         onSelectGateway={onSelectGateway}
         onAddNewGateway={onAddNewGateway}
+        onDeleteGateway={onDeleteGateway}
       />
 
       {/* 2. Main Content Wrapper (No top bar) */}

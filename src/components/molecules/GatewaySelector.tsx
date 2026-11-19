@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Radio, ChevronDown, Check, Plus, Server, MapPin } from 'lucide-react';
+import { Radio, ChevronDown, Check, Plus, Server, MapPin, Trash2 } from 'lucide-react';
 import { GatewayConfig } from '@/lib/types/gateway';
 
 export interface GatewaySelectorProps {
@@ -7,6 +7,7 @@ export interface GatewaySelectorProps {
   selectedGateway: GatewayConfig;
   onSelectGateway: (gateway: GatewayConfig) => void;
   onAddNewGateway?: () => void;
+  onDeleteGateway?: (gateway: GatewayConfig) => void;
   variant?: 'header' | 'sidebar';
 }
 
@@ -15,6 +16,7 @@ export const GatewaySelector: React.FC<GatewaySelectorProps> = ({
   selectedGateway,
   onSelectGateway,
   onAddNewGateway,
+  onDeleteGateway,
   variant = 'header',
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -77,7 +79,7 @@ export const GatewaySelector: React.FC<GatewaySelectorProps> = ({
                 isSidebar ? 'text-slate-400' : 'text-slate-500'
               }`}
             >
-              {selectedGateway.nodeId} &bull; {selectedGateway.location}
+              {selectedGateway.nodeId}
             </div>
           </div>
         </div>
@@ -139,12 +141,27 @@ export const GatewaySelector: React.FC<GatewaySelectorProps> = ({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold truncate">{gw.name}</span>
-                      {isSelected && <Check className="w-3.5 h-3.5 text-blue-600 shrink-0 ml-1" />}
+                      <div className="flex items-center gap-1 shrink-0 ml-1">
+                        {isSelected && <Check className="w-3.5 h-3.5 text-blue-600" />}
+                        {onDeleteGateway && gateways.length > 1 && (
+                          <span
+                            role="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onDeleteGateway(gw);
+                            }}
+                            className="p-1 rounded text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                            title={`Delete ${gw.nodeId}`}
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <div className="flex items-center gap-2 mt-0.5 text-[11px] font-mono text-slate-400">
                       <span className="text-emerald-500 font-semibold">{gw.nodeId}</span>
                       <span>&bull;</span>
-                      <span className="truncate">{gw.location}</span>
+                      {/* <span className="truncate">{gw.location}</span> */}
                     </div>
                     <div className="text-[10px] font-mono text-slate-400/80 truncate mt-0.5">
                       path: /{gw.firebasePath}

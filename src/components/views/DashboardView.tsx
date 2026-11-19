@@ -19,6 +19,7 @@ import {
   Sparkles,
   ShieldCheck,
   ChevronRight,
+  Trash2,
 } from 'lucide-react';
 import { SensorReading, SystemStats, ConnectionStatus } from '@/lib/types/types';
 import { GatewayConfig } from '@/lib/types/gateway';
@@ -39,6 +40,7 @@ export interface DashboardViewProps {
   selectedGateway: GatewayConfig;
   onSelectGateway: (gw: GatewayConfig) => void;
   onAddNewGateway?: () => void;
+  onDeleteGateway?: (gw: GatewayConfig) => void;
   onNavigateToTab?: (tab: 'devices' | 'data') => void;
 }
 
@@ -55,6 +57,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   selectedGateway,
   onSelectGateway,
   onAddNewGateway,
+  onDeleteGateway,
   onNavigateToTab,
 }) => {
   const isPirDetected = currentReading?.pir === 'DETECTED';
@@ -110,6 +113,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               selectedGateway={selectedGateway}
               onSelectGateway={onSelectGateway}
               onAddNewGateway={onAddNewGateway}
+              onDeleteGateway={onDeleteGateway}
               variant="header"
             />
           </div>
@@ -176,6 +180,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <span>Add Node</span>
             </button>
           )}
+
+          {/* Delete Active Gateway / Node */}
+          {onDeleteGateway && (
+            <button
+              onClick={() => onDeleteGateway(selectedGateway)}
+              className="flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-xs transition-colors"
+              title={`Delete node ${selectedGateway.nodeId}`}
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Delete Node</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -196,12 +212,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
                 <span className="text-xs font-bold text-slate-800">Gateway Profile</span>
               </div>
-              <button
-                onClick={() => onNavigateToTab?.('devices')}
-                className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-0.5"
-              >
-                Devices <ChevronRight className="w-3 h-3" />
-              </button>
+              <div className="flex items-center gap-2.5">
+                {onDeleteGateway && (
+                  <button
+                    onClick={() => onDeleteGateway(selectedGateway)}
+                    className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 flex items-center gap-1 hover:underline transition-colors"
+                    title={`Delete node ${selectedGateway.nodeId}`}
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>Delete Node</span>
+                  </button>
+                )}
+                <button
+                  onClick={() => onNavigateToTab?.('devices')}
+                  className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-0.5"
+                >
+                  Devices <ChevronRight className="w-3 h-3" />
+                </button>
+              </div>
             </div>
 
             <div className="space-y-2 text-xs">
