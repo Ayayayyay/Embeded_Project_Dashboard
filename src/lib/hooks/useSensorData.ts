@@ -29,7 +29,7 @@ export function useSensorData(nodePath: string = FIREBASE_NODE_PATH) {
       nodeRef,
       (snapshot) => {
         if (snapshot.exists()) {
-          const rawData = snapshot.val() as Node01Data;
+          const rawData = snapshot.val();
           addReadingFromNode(rawData);
         } else {
           setConnectionStatus('CONNECTING', null);

@@ -32,7 +32,6 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
 }) => {
   const activeNodeId = selectedGateway?.nodeId || 'Node_01';
   const activeName = selectedGateway?.name || 'ESP32 IoT Gateway Node';
-  const activeLocation = selectedGateway?.location || 'Embedded Lab 302';
   const activeMac = selectedGateway?.macAddress || '24:6F:28:B0:9C:A4';
   const activePath = selectedGateway?.firebasePath || config.firebasePath || '/live_status/Node_01';
   const isOnline = selectedGateway ? selectedGateway.status === 'online' : true;
@@ -77,7 +76,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
                 <div>
                   <h3 className="text-sm font-bold text-slate-800">{activeName}</h3>
                   <p className="text-xs text-slate-500 font-mono">
-                    ID: {activeNodeId} &bull; MAC: {activeMac} &bull; {activeLocation}
+                    ID: {activeNodeId} &bull; MAC: {activeMac}
                   </p>
                 </div>
               </div>

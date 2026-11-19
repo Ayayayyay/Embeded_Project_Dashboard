@@ -1,10 +1,10 @@
 import { create } from 'zustand';
 import { SensorReading, ConnectionStatus, TelemetryLogEntry, SystemStats } from '../types/types';
-import { Node01Data } from '../types/telemetry';
 import { MAX_HISTORY_POINTS, MAX_TELEMETRY_LOGS } from '../constants/sensor.constants';
 
 interface SensorStoreState {
   currentReading: SensorReading | null;
+  rawPayload: Record<string, any> | null;
   history: SensorReading[];
   connectionStatus: ConnectionStatus;
   firebaseError: string | null;
@@ -14,7 +14,7 @@ interface SensorStoreState {
   isPaused: boolean;
 
   // Actions
-  addReadingFromNode: (data: Node01Data) => void;
+  addReadingFromNode: (data: any) => void;
   setConnectionStatus: (status: ConnectionStatus, error?: string | null) => void;
   addTelemetryLog: (rawText: string, type?: 'info' | 'data' | 'error') => void;
   clearLogs: () => void;
@@ -35,6 +35,7 @@ const initialStats: SystemStats = {
 
 export const useSensorStore = create<SensorStoreState>((set) => ({
   currentReading: null,
+  rawPayload: null,
   history: [],
   connectionStatus: 'CONNECTING',
   firebaseError: null,
@@ -43,26 +44,31 @@ export const useSensorStore = create<SensorStoreState>((set) => ({
     {
       id: 'init-1',
       timestamp: new Date().toLocaleTimeString('en-US', { hour12: false }),
-      rawText: 'Firebase RTDB initialized. Listening to /live_status/Node_01...',
+      rawText: 'Firebase RTDB initialized. Listening for telemetry...',
       type: 'info',
     },
   ],
   stats: initialStats,
   isPaused: false,
 
-  addReadingFromNode: (data: Node01Data) =>
+  addReadingFromNode: (data: any) =>
     set((state) => {
       const now = new Date().toLocaleTimeString('en-US', { hour12: false });
-      const isDetected = data.pir === 1;
+      const rawObject: Record<string, any> =
+        typeof data === 'object' && data !== null ? data : { value: data };
+
+      // Safe extraction for standard sensors (with fallbacks if node sends different schema)
+      const isDetected = rawObject.pir === 1 || rawObject.pir === 'DETECTED';
       const pirState = isDetected ? 'DETECTED' : 'CLEAR';
-      const ldrRaw = typeof data.ldr_raw === 'number' ? data.ldr_raw : 0;
-      const lightPercent = typeof data.ldr_percent === 'number' ? data.ldr_percent : 0;
-      const temperature = typeof data.temp === 'number' ? data.temp : 0;
-      const humidity = typeof data.hum === 'number' ? data.hum : 0;
+      const ldrRaw = typeof rawObject.ldr_raw === 'number' ? rawObject.ldr_raw : 0;
+      const lightPercent = typeof rawObject.ldr_percent === 'number' ? rawObject.ldr_percent : 0;
+      const temperature = typeof rawObject.temp === 'number' ? rawObject.temp : 0;
+      const humidity = typeof rawObject.hum === 'number' ? rawObject.hum : 0;
       const hasDhtError = isNaN(temperature) || isNaN(humidity);
 
       const reading: SensorReading = {
         timestamp: now,
+        raw: rawObject,
         pir: pirState,
         ldrRaw,
         lightPercent,
@@ -71,8 +77,12 @@ export const useSensorStore = create<SensorStoreState>((set) => ({
         hasDhtError,
       };
 
-      // Formatted log entry mirroring ESP32 Serial output
-      const logText = `[Node_01] PIR: ${pirState} | LDR: ${ldrRaw} (${lightPercent.toFixed(1)}%) | Temp: ${temperature.toFixed(2)} °C | Humidity: ${humidity.toFixed(2)} %`;
+      // Format dynamic log text covering all received keys
+      const keys = Object.keys(rawObject);
+      const dynamicSummary = keys
+        .map((k) => `${k}: ${typeof rawObject[k] === 'object' ? JSON.stringify(rawObject[k]) : rawObject[k]}`)
+        .join(' | ');
+      const logText = `[Telemetry] ${dynamicSummary || 'Empty packet'}`;
 
       const newLogEntry: TelemetryLogEntry = {
         id: `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
@@ -85,6 +95,8 @@ export const useSensorStore = create<SensorStoreState>((set) => ({
 
       if (state.isPaused) {
         return {
+          currentReading: reading,
+          rawPayload: rawObject,
           connectionStatus: 'CONNECTED',
           lastUpdated: now,
           firebaseError: null,
@@ -126,6 +138,7 @@ export const useSensorStore = create<SensorStoreState>((set) => ({
 
       return {
         currentReading: reading,
+        rawPayload: rawObject,
         history: newHistory,
         connectionStatus: 'CONNECTED',
         lastUpdated: now,

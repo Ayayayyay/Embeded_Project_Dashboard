@@ -17,6 +17,7 @@ export const DEFAULT_GATEWAYS: GatewayConfig[] = [
     ipAddress: '192.168.1.104',
     sensorsCount: 4,
     description: 'Indoor environmental & motion telemetry station with DHT11, LDR, and PIR sensors.',
+    template: 'standard',
   },
   {
     id: 'gw-02',
@@ -31,6 +32,7 @@ export const DEFAULT_GATEWAYS: GatewayConfig[] = [
     ipAddress: '192.168.1.105',
     sensorsCount: 4,
     description: 'Auxiliary environmental telemetry station for outdoor greenhouse monitoring.',
+    template: 'standard',
   },
 ];
 

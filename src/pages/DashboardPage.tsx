@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { useSensorData } from '@/lib/hooks';
 import { ESP32_HARDWARE_CONFIG, DEFAULT_GATEWAYS } from '@/lib/constants/sensor.constants';
 import { MainTabType, SubTabType } from '@/lib/types/navigation';
-import { GatewayConfig } from '@/lib/types/gateway';
+import { GatewayConfig, GatewayTemplateType } from '@/lib/types/gateway';
 import { DashboardLayout } from '@/components/templates';
 import { DashboardView } from '@/components/views/DashboardView';
+import { BlankDashboardView } from '@/components/views/BlankDashboardView';
 import { DevicesView } from '@/components/views/DevicesView';
 import { DataView } from '@/components/views/DataView';
 import { AlertTriangle, Trash2 } from 'lucide-react';
@@ -17,6 +18,7 @@ export const DashboardPage: React.FC = () => {
   // Hook receives active gateway's Firebase RTDB path
   const {
     currentReading,
+    rawPayload,
     history,
     connectionStatus,
     lastUpdated,
@@ -38,6 +40,7 @@ export const DashboardPage: React.FC = () => {
   const [newGwName, setNewGwName] = useState('');
   const [newGwNodeId, setNewGwNodeId] = useState('');
   const [newGwPath, setNewGwPath] = useState('');
+  const [newGwTemplate, setNewGwTemplate] = useState<GatewayTemplateType>('blank');
 
   const handleRequestDeleteGateway = (gw: GatewayConfig) => {
     if (gateways.length <= 1) {
@@ -77,6 +80,7 @@ export const DashboardPage: React.FC = () => {
     setNewGwName(`ESP32 Gateway 0${nextIdx}`);
     setNewGwNodeId(`Node_0${nextIdx}`);
     setNewGwPath(`live_status/Node_0${nextIdx}`);
+    setNewGwTemplate('blank');
     setShowAddModal(true);
   };
 
@@ -97,6 +101,7 @@ export const DashboardPage: React.FC = () => {
       macAddress: '24:6F:28:B0:' + Math.floor(Math.random() * 89 + 10) + ':C2',
       sensorsCount: 4,
       description: `Telemetry gateway for ${newGwName}`,
+      template: newGwTemplate,
     };
 
     setGateways((prev) => [...prev, newGateway]);
@@ -120,8 +125,28 @@ export const DashboardPage: React.FC = () => {
       onAddNewGateway={handleOpenAddGatewayModal}
       onDeleteGateway={handleRequestDeleteGateway}
     >
-      {/* 1. Dashboard Main View (With Gateway Select Menu & Stream Controls) */}
-      {currentTab === 'dashboard' && (
+      {/* 1. Dashboard Main View — switches template based on gateway config */}
+      {currentTab === 'dashboard' && selectedGateway.template === 'blank' && (
+        <BlankDashboardView
+          currentReading={currentReading}
+          rawPayload={rawPayload}
+          history={history}
+          stats={stats}
+          lastUpdated={lastUpdated}
+          connectionStatus={connectionStatus}
+          isPaused={isPaused}
+          onTogglePause={togglePause}
+          onReconnect={reconnect}
+          gateways={gateways}
+          selectedGateway={selectedGateway}
+          onSelectGateway={handleSelectGateway}
+          onAddNewGateway={handleOpenAddGatewayModal}
+          onDeleteGateway={handleRequestDeleteGateway}
+          onNavigateToTab={(tab) => handleSelectTab(tab)}
+        />
+      )}
+
+      {currentTab === 'dashboard' && selectedGateway.template !== 'blank' && (
         <DashboardView
           currentReading={currentReading}
           history={history}
@@ -212,6 +237,51 @@ export const DashboardPage: React.FC = () => {
                 />
               </div>
 
+
+              {/* Dashboard Template Selector */}
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1.5">Dashboard Template</label>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setNewGwTemplate('blank')}
+                    className={`flex-1 flex items-center gap-2 px-3 py-2.5 rounded-lg border-2 transition-colors ${
+                      newGwTemplate === 'blank'
+                        ? 'border-blue-500 bg-blue-50 text-blue-700'
+                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <div className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center ${
+                      newGwTemplate === 'blank' ? 'border-blue-500' : 'border-slate-400'
+                    }`}>
+                      {newGwTemplate === 'blank' && <div className="w-1.5 h-1.5 rounded-full bg-blue-500" />}
+                    </div>
+                    <div>
+                      <div className="font-semibold text-xs">Blank Canvas</div>
+                      <div className="text-[10px] text-slate-400">Dynamic sensors, custom UI</div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNewGwTemplate('standard')}
+                    className={`flex-1 flex items-center gap-2 px-3 py-2.5 rounded-lg border-2 transition-colors ${
+                      newGwTemplate === 'standard'
+                        ? 'border-blue-500 bg-blue-50 text-blue-700'
+                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <div className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center ${
+                      newGwTemplate === 'standard' ? 'border-blue-500' : 'border-slate-400'
+                    }`}>
+                      {newGwTemplate === 'standard' && <div className="w-1.5 h-1.5 rounded-full bg-blue-500" />}
+                    </div>
+                    <div>
+                      <div className="font-semibold text-xs">Standard</div>
+                      <div className="text-[10px] text-slate-400">Preset sensor dashboard</div>
+                    </div>
+                  </button>
+                </div>
+              </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                 <button

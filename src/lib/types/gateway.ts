@@ -1,3 +1,5 @@
+export type GatewayTemplateType = 'standard' | 'blank';
+
 export interface GatewayConfig {
   id: string;               // e.g. 'gw-01', 'gw-02'
   name: string;             // e.g. 'ESP32 Gateway 01 - Main Station'
@@ -11,4 +13,5 @@ export interface GatewayConfig {
   ipAddress?: string;       // '192.168.1.104'
   sensorsCount: number;     // 4 (PIR, LDR, Temp, Hum)
   description: string;
+  template: GatewayTemplateType; // 'standard' or 'blank'
 }

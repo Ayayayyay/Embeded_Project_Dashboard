@@ -160,8 +160,6 @@ export const GatewaySelector: React.FC<GatewaySelectorProps> = ({
                     </div>
                     <div className="flex items-center gap-2 mt-0.5 text-[11px] font-mono text-slate-400">
                       <span className="text-emerald-500 font-semibold">{gw.nodeId}</span>
-                      <span>&bull;</span>
-                      {/* <span className="truncate">{gw.location}</span> */}
                     </div>
                     <div className="text-[10px] font-mono text-slate-400/80 truncate mt-0.5">
                       path: /{gw.firebasePath}
