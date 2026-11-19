@@ -5,7 +5,7 @@ import { useSensorStore } from '../store/sensorStore';
 import { FIREBASE_NODE_PATH } from '../constants/sensor.constants';
 import { Node01Data } from '../types/telemetry';
 
-export function useSensorData() {
+export function useSensorData(nodePath: string = FIREBASE_NODE_PATH) {
   const store = useSensorStore();
   const [subscriptionKey, setSubscriptionKey] = useState<number>(0);
 
@@ -15,14 +15,15 @@ export function useSensorData() {
 
   const reconnect = useCallback(() => {
     setConnectionStatus('CONNECTING', null);
-    addTelemetryLog('Reconnecting to Firebase Realtime Database...', 'info');
+    addTelemetryLog(`Reconnecting to Firebase path "/${nodePath}"...`, 'info');
     setSubscriptionKey((prev) => prev + 1);
-  }, [setConnectionStatus, addTelemetryLog]);
+  }, [nodePath, setConnectionStatus, addTelemetryLog]);
 
-  // Firebase Realtime Database subscription
+  // Firebase Realtime Database subscription (dynamically listening to nodePath)
   useEffect(() => {
     setConnectionStatus('CONNECTING', null);
-    const nodeRef = ref(db, FIREBASE_NODE_PATH);
+    addTelemetryLog(`Connecting to Firebase node: /${nodePath}`, 'info');
+    const nodeRef = ref(db, nodePath);
 
     const unsubscribe = onValue(
       nodeRef,
@@ -33,7 +34,7 @@ export function useSensorData() {
         } else {
           setConnectionStatus('CONNECTING', null);
           addTelemetryLog(
-            `Connected to Firebase. Path "/${FIREBASE_NODE_PATH}" has no data yet. Waiting for ESP32...`,
+            `Connected to Firebase. Path "/${nodePath}" has no active data yet. Waiting for ESP32...`,
             'info'
           );
         }
@@ -49,7 +50,7 @@ export function useSensorData() {
       off(nodeRef);
       unsubscribe();
     };
-  }, [subscriptionKey, setConnectionStatus, addReadingFromNode, addTelemetryLog]);
+  }, [subscriptionKey, nodePath, setConnectionStatus, addReadingFromNode, addTelemetryLog]);
 
   // Session uptime timer
   useEffect(() => {

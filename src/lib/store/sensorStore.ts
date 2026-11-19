@@ -18,6 +18,7 @@ interface SensorStoreState {
   setConnectionStatus: (status: ConnectionStatus, error?: string | null) => void;
   addTelemetryLog: (rawText: string, type?: 'info' | 'data' | 'error') => void;
   clearLogs: () => void;
+  clearHistory: () => void;
   togglePause: () => void;
   resetStats: () => void;
 }
@@ -162,6 +163,8 @@ export const useSensorStore = create<SensorStoreState>((set) => ({
     }),
 
   clearLogs: () => set({ telemetryLogs: [] }),
+
+  clearHistory: () => set({ history: [] }),
 
   togglePause: () => set((state) => ({ isPaused: !state.isPaused })),
 

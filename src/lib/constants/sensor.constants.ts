@@ -1,6 +1,40 @@
 import { HardwareConfig } from '../types/types';
+import { GatewayConfig } from '../types/gateway';
 
 export const FIREBASE_NODE_PATH = 'live_status/Node_01';
+
+export const DEFAULT_GATEWAYS: GatewayConfig[] = [
+  {
+    id: 'gw-01',
+    name: 'ESP32 Gateway 01 - Weather & Motion Station',
+    shortName: 'Gateway 01',
+    nodeId: 'Node_01',
+    firebasePath: 'live_status/Node_01',
+    status: 'online',
+    location: 'CEDT Lab 302',
+    model: 'ESP32-WROOM-32D',
+    firmware: 'CEDT-ESP32-v1.2.0',
+    macAddress: '24:6F:28:B0:9C:A4',
+    ipAddress: '192.168.1.104',
+    sensorsCount: 4,
+    description: 'Indoor environmental & motion telemetry station with DHT11, LDR, and PIR sensors.',
+  },
+  {
+    id: 'gw-02',
+    name: 'ESP32 Gateway 02 - Field Telemetry Node',
+    shortName: 'Gateway 02',
+    nodeId: 'Node_02',
+    firebasePath: 'live_status/Node_02',
+    status: 'standby',
+    location: 'Outpost Greenhouse Alpha',
+    model: 'ESP32-WROOM-32D',
+    firmware: 'CEDT-ESP32-v1.2.0',
+    macAddress: '30:AE:A4:07:0F:18',
+    ipAddress: '192.168.1.105',
+    sensorsCount: 4,
+    description: 'Auxiliary environmental telemetry station for outdoor greenhouse monitoring.',
+  },
+];
 
 export const ESP32_HARDWARE_CONFIG: HardwareConfig = {
   pirPin: 27,
