@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useSensorData } from '@/lib/hooks';
 import { ESP32_HARDWARE_CONFIG, DEFAULT_GATEWAYS } from '@/lib/constants/sensor.constants';
 import { MainTabType, SubTabType } from '@/lib/types/navigation';
@@ -8,9 +9,17 @@ import { DashboardView } from '@/components/views/DashboardView';
 import { BlankDashboardView } from '@/components/views/BlankDashboardView';
 import { DevicesView } from '@/components/views/DevicesView';
 import { DataView } from '@/components/views/DataView';
+import { MLdetectView } from '@/components/views/MLdetectView';
 import { AlertTriangle, Trash2 } from 'lucide-react';
 
-export const DashboardPage: React.FC = () => {
+export interface DashboardPageProps {
+  initialTab?: MainTabType;
+}
+
+export const DashboardPage: React.FC<DashboardPageProps> = ({ initialTab }) => {
+  const location = useLocation();
+  const navigate = useNavigate();
+
   // Gateways state for multi-gateway dashboard support
   const [gateways, setGateways] = useState<GatewayConfig[]>(DEFAULT_GATEWAYS);
   const [selectedGateway, setSelectedGateway] = useState<GatewayConfig>(DEFAULT_GATEWAYS[0]);
@@ -31,7 +40,11 @@ export const DashboardPage: React.FC = () => {
     reconnect,
   } = useSensorData(selectedGateway.firebasePath);
 
-  const [currentTab, setCurrentTab] = useState<MainTabType>('dashboard');
+  const [currentTab, setCurrentTab] = useState<MainTabType>(() => {
+    if (initialTab) return initialTab;
+    if (location.pathname === '/mldetect') return 'mldetect';
+    return 'dashboard';
+  });
   const [currentSubTab, setCurrentSubTab] = useState<SubTabType | undefined>(undefined);
   const [showAddModal, setShowAddModal] = useState(false);
   const [gatewayToDelete, setGatewayToDelete] = useState<GatewayConfig | null>(null);
@@ -62,6 +75,11 @@ export const DashboardPage: React.FC = () => {
 
   const handleSelectTab = (main: MainTabType, sub?: SubTabType) => {
     setCurrentTab(main);
+    if (main === 'mldetect') {
+      navigate('/mldetect');
+    } else if (main === 'dashboard') {
+      navigate('/dashboard');
+    }
     if (sub) {
       setCurrentSubTab(sub);
     } else {
@@ -163,6 +181,11 @@ export const DashboardPage: React.FC = () => {
           onDeleteGateway={handleRequestDeleteGateway}
           onNavigateToTab={(tab) => handleSelectTab(tab)}
         />
+      )}
+
+      {/* 2. ML Detect View (Bird Detection Camera & Edge-AI) */}
+      {currentTab === 'mldetect' && (
+        <MLdetectView />
       )}
 
       {/* 2. Devices View (Gateway & Sensor Node only, node-group removed) */}

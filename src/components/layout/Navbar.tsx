@@ -45,6 +45,8 @@ export const Navbar: React.FC<NavbarProps> = ({
     switch (currentTab) {
       case 'dashboard':
         return 'Dashboard';
+      case 'mldetect':
+        return 'Bird Detection AI (ML)';
       case 'devices':
         return currentSubTab ? `Devices / ${currentSubTab.replace('-', ' ').toUpperCase()}` : 'Devices';
       case 'data':
