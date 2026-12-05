@@ -1,4 +1,4 @@
-export type MainTabType = 'dashboard' | 'devices' | 'data';
+export type MainTabType = 'dashboard' | 'mldetect' | 'devices' | 'data';
 
 export type SubTabType =
   // Devices subtabs

@@ -340,6 +340,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
+
       {/* ========================================================
           3. MAIN SENSOR GRID & TREND CHARTS
              Left: Station Sensor Cards (2x2 Grid)

@@ -8,6 +8,7 @@ export const AppRoutes: React.FC = () => {
       <Routes>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/mldetect" element={<DashboardPage initialTab="mldetect" />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

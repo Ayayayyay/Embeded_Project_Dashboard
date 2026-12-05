@@ -11,6 +11,7 @@ import {
   LineChart,
   Terminal,
   SlidersHorizontal,
+  Camera,
 } from 'lucide-react';
 import { MainTabType, SubTabType } from '@/lib/types/navigation';
 import { GatewayConfig } from '@/lib/types/gateway';
@@ -54,8 +55,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const handleMainClick = (tab: MainTabType, defaultSub?: SubTabType) => {
-    if (tab === 'dashboard') {
-      onSelectTab('dashboard');
+    if (tab === 'dashboard' || tab === 'mldetect') {
+      onSelectTab(tab);
     } else {
       toggleSection(tab);
       onSelectTab(tab, defaultSub);
@@ -129,6 +130,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             <LayoutDashboard className={`w-4 h-4 shrink-0 ${currentTab === 'dashboard' ? 'text-cyan-400' : 'text-slate-400'}`} />
             {!collapsed && <span>Dashboard</span>}
+          </button>
+        </div>
+
+        {/* 2. ML Detect Tab */}
+        <div>
+          <button
+            onClick={() => handleMainClick('mldetect')}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+              currentTab === 'mldetect'
+                ? 'bg-[#1a2d48] text-white shadow-sm border-l-4 border-cyan-400'
+                : 'text-slate-300 hover:bg-[#132238] hover:text-white'
+            }`}
+            title="Bird Detection AI"
+          >
+            <Camera className={`w-4 h-4 shrink-0 ${currentTab === 'mldetect' ? 'text-cyan-400' : 'text-slate-400'}`} />
+            {!collapsed && (
+              <div className="flex items-center justify-between flex-1">
+                <span>ML Detect</span>
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                  AI
+                </span>
+              </div>
+            )}
           </button>
         </div>
 
