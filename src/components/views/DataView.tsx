@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { SubTabType } from '@/lib/types/navigation';
 import { SensorReading, TelemetryLogEntry } from '@/lib/types/types';
+import { Node02Reading } from '@/lib/types/telemetry';
 import {
   TableProperties,
   LineChart as LineChartIcon,
@@ -26,19 +27,21 @@ import {
 export interface DataViewProps {
   subTab?: SubTabType;
   history: SensorReading[];
+  node02History?: Node02Reading[];
   logs: TelemetryLogEntry[];
   onClearLogs: () => void;
   onSelectSubTab: (sub: SubTabType) => void;
-  onClearHistory: ()=> void;
+  onClearHistory: () => void;
 }
 
 export const DataView: React.FC<DataViewProps> = ({
   subTab = 'table',
   history,
+  node02History = [],
   logs,
   onClearLogs,
   onSelectSubTab,
-  onClearHistory
+  onClearHistory,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(1);
@@ -73,6 +76,52 @@ export const DataView: React.FC<DataViewProps> = ({
     link.click();
     document.body.removeChild(link);
   };
+
+  const handleExportNode02CSV = () => {
+    if (node02History.length === 0) return;
+    const headers = [
+      'Timestamp',
+      'BusVoltage_V',
+      'Current_mA',
+      'Power_mW',
+      'Distance_cm',
+      'TurretState',
+      'Pan_deg',
+      'Tilt_deg',
+      'LaserOn',
+      'SafetyStatus',
+    ];
+    const rows = node02History.map((h) => [
+      h.timestamp,
+      h.ina219.bus_voltage_v,
+      h.ina219.current_ma,
+      h.ina219.power_mw,
+      h.distanceCm,
+      h.turret.state,
+      h.turret.pan_deg,
+      h.turret.tilt_deg,
+      h.turret.laser_on,
+      h.decision.safety_status,
+    ]);
+    const csvContent =
+      'data:text/csv;charset=utf-8,' +
+      [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `node02_telemetry_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const node02ChartData = node02History.map((d) => ({
+    timestamp: d.timestamp,
+    voltage: d.ina219.bus_voltage_v,
+    current: d.ina219.current_ma,
+    power: d.ina219.power_mw,
+    distance: d.isDistanceValid ? d.distanceCm : null,
+  }));
 
   const handleClearTable = () => {
     if (history.length === 0) return;
@@ -246,83 +295,237 @@ export const DataView: React.FC<DataViewProps> = ({
 
       {/* Subtab 2: Graph */}
       {subTab === 'graph' && (
-        <div className="bg-white rounded-lg border border-slate-200 p-5 shadow-xs">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-            <div>
-              <h3 className="text-sm font-bold text-slate-800">Expanded Historical Telemetry Analytics</h3>
-              <p className="text-xs text-slate-400">Comparing Temperature, Humidity and Light over all recorded packets</p>
+        <div className="space-y-5">
+          {/* Graph 1: Node_01 Environment Telemetry */}
+          <div className="bg-white rounded-lg border border-slate-200 p-5 shadow-xs">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-slate-800">
+                  Environment Sensor Node (Node_01) — Telemetry Analytics
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Temperature (°C), Humidity (%) and Light Intensity (%)
+                </p>
+              </div>
+              <button
+                onClick={handleExportCSV}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Export Node_01 CSV
+              </button>
             </div>
-            <button
-              onClick={handleExportCSV}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Export Dataset
-            </button>
+
+            <div className="w-full h-80 mt-4">
+              {history.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-full text-slate-400 text-xs">
+                  <TrendingUp className="w-10 h-10 mb-2 text-slate-300 stroke-1" />
+                  Waiting for incoming Node_01 sensor history...
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={history} margin={{ top: 16, right: 20, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="fullTempGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.4} />
+                        <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0.0} />
+                      </linearGradient>
+                      <linearGradient id="fullHumGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#6366f1" stopOpacity={0.4} />
+                        <stop offset="95%" stopColor="#6366f1" stopOpacity={0.0} />
+                      </linearGradient>
+                      <linearGradient id="fullLightGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.4} />
+                        <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                    <XAxis dataKey="timestamp" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                    <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} domain={[0, 100]} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#ffffff',
+                        borderColor: '#e2e8f0',
+                        borderRadius: '0.5rem',
+                        fontSize: '12px',
+                      }}
+                    />
+                    <Legend />
+                    <Area
+                      type="monotone"
+                      dataKey="temperature"
+                      name="Temperature (°C)"
+                      stroke="#0284c7"
+                      strokeWidth={2}
+                      fill="url(#fullTempGrad)"
+                      isAnimationActive={false}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="humidity"
+                      name="Humidity (%)"
+                      stroke="#4f46e5"
+                      strokeWidth={2}
+                      fill="url(#fullHumGrad)"
+                      isAnimationActive={false}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="lightPercent"
+                      name="Light (%)"
+                      stroke="#d97706"
+                      strokeWidth={2}
+                      fill="url(#fullLightGrad)"
+                      isAnimationActive={false}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              )}
+            </div>
           </div>
 
-          <div className="w-full h-96 mt-4">
-            {history.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-full text-slate-400 text-xs">
-                <TrendingUp className="w-10 h-10 mb-2 text-slate-300 stroke-1" />
-                Waiting for incoming sensor history...
+          {/* Graph 2: Node_02 INA219 Power Telemetry */}
+          <div className="bg-white rounded-lg border border-slate-200 p-5 shadow-xs">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-slate-800">
+                  Turret &amp; Power Node (Node_02) — INA219 Power Analytics
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Bus Voltage (V), Load Current (mA) and Power Draw (mW)
+                </p>
               </div>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={history} margin={{ top: 20, right: 20, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="fullTempGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.4} />
-                      <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0.0} />
-                    </linearGradient>
-                    <linearGradient id="fullHumGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.4} />
-                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0.0} />
-                    </linearGradient>
-                    <linearGradient id="fullLightGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.4} />
-                      <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                  <XAxis dataKey="timestamp" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                  <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} domain={[0, 100]} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#ffffff',
-                      borderColor: '#e2e8f0',
-                      borderRadius: '0.5rem',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Legend />
-                  <Area
-                    type="monotone"
-                    dataKey="temperature"
-                    name="Temperature (°C)"
-                    stroke="#0284c7"
-                    strokeWidth={2}
-                    fill="url(#fullTempGrad)"
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="humidity"
-                    name="Humidity (%)"
-                    stroke="#4f46e5"
-                    strokeWidth={2}
-                    fill="url(#fullHumGrad)"
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="lightPercent"
-                    name="Light (%)"
-                    stroke="#d97706"
-                    strokeWidth={2}
-                    fill="url(#fullLightGrad)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            )}
+              <button
+                onClick={handleExportNode02CSV}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Export Node_02 CSV
+              </button>
+            </div>
+
+            <div className="w-full h-80 mt-4">
+              {node02ChartData.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-full text-slate-400 text-xs">
+                  <TrendingUp className="w-10 h-10 mb-2 text-slate-300 stroke-1" />
+                  Waiting for incoming Node_02 INA219 history...
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={node02ChartData} margin={{ top: 16, right: 20, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="fullPowerGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.0} />
+                      </linearGradient>
+                      <linearGradient id="fullCurrentGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0.0} />
+                      </linearGradient>
+                      <linearGradient id="fullVoltGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                    <XAxis dataKey="timestamp" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                    <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#ffffff',
+                        borderColor: '#e2e8f0',
+                        borderRadius: '0.5rem',
+                        fontSize: '12px',
+                      }}
+                    />
+                    <Legend />
+                    <Area
+                      type="monotone"
+                      dataKey="power"
+                      name="Power (mW)"
+                      stroke="#8b5cf6"
+                      strokeWidth={2}
+                      fill="url(#fullPowerGrad)"
+                      isAnimationActive={false}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="current"
+                      name="Current (mA)"
+                      stroke="#0ea5e9"
+                      strokeWidth={2}
+                      fill="url(#fullCurrentGrad)"
+                      isAnimationActive={false}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="voltage"
+                      name="Bus Voltage (V)"
+                      stroke="#f59e0b"
+                      strokeWidth={2}
+                      fill="url(#fullVoltGrad)"
+                      isAnimationActive={false}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </div>
+
+          {/* Graph 3: Node_02 VL53L0X ToF Distance */}
+          <div className="bg-white rounded-lg border border-slate-200 p-5 shadow-xs">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-slate-800">
+                  Turret &amp; Power Node (Node_02) — VL53L0X ToF Distance
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Target ranging distance in cm (Out of Range / -1 readings are omitted)
+                </p>
+              </div>
+            </div>
+
+            <div className="w-full h-72 mt-4">
+              {node02ChartData.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-full text-slate-400 text-xs">
+                  <TrendingUp className="w-10 h-10 mb-2 text-slate-300 stroke-1" />
+                  Waiting for incoming Node_02 VL53L0X distance history...
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={node02ChartData} margin={{ top: 16, right: 20, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="fullDistGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#14b8a6" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#14b8a6" stopOpacity={0.0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                    <XAxis dataKey="timestamp" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                    <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#ffffff',
+                        borderColor: '#e2e8f0',
+                        borderRadius: '0.5rem',
+                        fontSize: '12px',
+                      }}
+                    />
+                    <Legend />
+                    <Area
+                      type="monotone"
+                      dataKey="distance"
+                      name="VL53L0X Distance (cm)"
+                      stroke="#14b8a6"
+                      strokeWidth={2}
+                      fill="url(#fullDistGrad)"
+                      connectNulls={false}
+                      isAnimationActive={false}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              )}
+            </div>
           </div>
         </div>
       )}

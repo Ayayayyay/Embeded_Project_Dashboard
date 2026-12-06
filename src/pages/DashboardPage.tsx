@@ -130,6 +130,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ initialTab }) => {
         <DataView
           subTab={currentSubTab}
           history={history}
+          node02History={node02.history}
           logs={telemetryLogs}
           onClearLogs={clearLogs}
           onClearHistory={clearHistory}
