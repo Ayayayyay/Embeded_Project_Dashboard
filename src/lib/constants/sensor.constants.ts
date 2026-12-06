@@ -2,37 +2,38 @@ import { HardwareConfig } from '../types/types';
 import { GatewayConfig } from '../types/gateway';
 
 export const FIREBASE_NODE_PATH = 'live_status/Node_01';
+export const FIREBASE_NODE02_PATH = 'live_status/Node_02';
 
 export const DEFAULT_GATEWAYS: GatewayConfig[] = [
   {
     id: 'gw-01',
-    name: 'ESP32 Gateway 01 - Weather & Motion Station',
-    shortName: 'Gateway 01',
+    name: 'Environment Sensor Node (Node_01)',
+    shortName: 'Node_01',
     nodeId: 'Node_01',
     firebasePath: 'live_status/Node_01',
     status: 'online',
     model: 'ESP32-WROOM-32D',
-    firmware: 'CEDT-ESP32-v1.2.0',
+    firmware: 'CEDT-ENV-v1.2.0',
     macAddress: '24:6F:28:B0:9C:A4',
     ipAddress: '192.168.1.104',
     sensorsCount: 4,
-    description: 'Indoor environmental & motion telemetry station with DHT11, LDR, and PIR sensors.',
+    description: 'Environmental & motion telemetry node with DHT11, LDR, and PIR sensors.',
     template: 'standard',
   },
   {
     id: 'gw-02',
-    name: 'ESP32 Gateway 02 - Field Telemetry Node',
-    shortName: 'Gateway 02',
+    name: 'Turret & Power Node (Node_02)',
+    shortName: 'Node_02',
     nodeId: 'Node_02',
     firebasePath: 'live_status/Node_02',
-    status: 'standby',
+    status: 'online',
     model: 'ESP32-WROOM-32D',
-    firmware: 'CEDT-ESP32-v1.2.0',
+    firmware: 'CEDT-TURRET-v1.0.0',
     macAddress: '30:AE:A4:07:0F:18',
     ipAddress: '192.168.1.105',
     sensorsCount: 4,
-    description: 'Auxiliary environmental telemetry station for outdoor greenhouse monitoring.',
-    template: 'standard',
+    description: 'Pan/Tilt laser turret actuator with INA219 power monitor, VL53L0X ToF distance sensor, and safety interlock.',
+    template: 'turret-node',
   },
 ];
 
