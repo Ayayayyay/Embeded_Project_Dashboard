@@ -1,4 +1,4 @@
-export type GatewayTemplateType = 'standard' | 'blank';
+export type GatewayTemplateType = 'standard' | 'turret-node' | 'blank';
 
 export interface GatewayConfig {
   id: string;               // e.g. 'gw-01', 'gw-02'

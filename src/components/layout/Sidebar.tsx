@@ -14,8 +14,6 @@ import {
   Camera,
 } from 'lucide-react';
 import { MainTabType, SubTabType } from '@/lib/types/navigation';
-import { GatewayConfig } from '@/lib/types/gateway';
-import { GatewaySelector } from '../molecules/GatewaySelector';
 
 export interface SidebarProps {
   currentTab: MainTabType;
@@ -23,11 +21,8 @@ export interface SidebarProps {
   onSelectTab: (main: MainTabType, sub?: SubTabType) => void;
   collapsed: boolean;
   onToggleCollapse: () => void;
-  gateways?: GatewayConfig[];
-  selectedGateway?: GatewayConfig;
-  onSelectGateway?: (gw: GatewayConfig) => void;
-  onAddNewGateway?: () => void;
-  onDeleteGateway?: (gw: GatewayConfig) => void;
+  onlineNodesCount?: number;
+  totalNodesCount?: number;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -36,11 +31,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectTab,
   collapsed,
   onToggleCollapse,
-  gateways = [],
-  selectedGateway,
-  onSelectGateway,
-  onAddNewGateway,
-  onDeleteGateway,
+  onlineNodesCount = 0,
+  totalNodesCount = 2,
 }) => {
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     devices: true,
@@ -74,7 +66,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div
           className="flex items-center gap-2.5 cursor-pointer overflow-hidden"
           onClick={() => onSelectTab('dashboard')}
-          title="ESP32 IoT Hub"
+          title="Bird_Shooter IoT Hub"
         >
           {/* Logo Hexagon Icon */}
           <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-white shrink-0 shadow-md shadow-cyan-900/30">
@@ -97,23 +89,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <Menu className="w-4 h-4" />
         </button>
       </div>
-
-      {/* Gateway Switcher (Under Brand) */}
-      {!collapsed && selectedGateway && onSelectGateway && (
-        <div className="p-2.5 border-b border-[#1b2b43] bg-[#0b1626]/80">
-          <div className="text-[10px] uppercase font-bold text-slate-400 px-1 mb-1 tracking-wider">
-            Active Gateway
-          </div>
-          <GatewaySelector
-            gateways={gateways}
-            selectedGateway={selectedGateway}
-            onSelectGateway={onSelectGateway}
-            onAddNewGateway={onAddNewGateway}
-            onDeleteGateway={onDeleteGateway}
-            variant="sidebar"
-          />
-        </div>
-      )}
 
       {/* Navigation Links */}
       <nav className="flex-1 py-4 overflow-y-auto px-2 space-y-1.5">
@@ -270,13 +245,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="flex items-center gap-2 truncate">
             <span
               className={`w-2 h-2 rounded-full shrink-0 ${
-                selectedGateway?.status === 'online'
+                onlineNodesCount > 0
                   ? 'bg-emerald-500 animate-pulse'
                   : 'bg-amber-400'
               }`}
             />
             <span className="font-mono text-slate-300 truncate">
-              {selectedGateway ? selectedGateway.nodeId : 'ESP32 Gateway'}
+              {onlineNodesCount}/{totalNodesCount} Nodes Online
             </span>
           </div>
           <span className="font-mono text-slate-500 shrink-0">v1.2.0</span>
