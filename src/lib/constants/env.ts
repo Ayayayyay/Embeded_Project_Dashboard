@@ -6,4 +6,5 @@ export const ENV = {
   FIREBASE_STORAGE_BUCKET: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string,
   FIREBASE_MESSAGING_SENDER_ID: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string,
   FIREBASE_APP_ID: import.meta.env.VITE_FIREBASE_APP_ID as string,
+  BIRDML_STREAM_URL: (import.meta.env.VITE_BIRDML_STREAM_URL as string) || 'http://localhost:8000',
 };

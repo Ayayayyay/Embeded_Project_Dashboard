@@ -3,7 +3,7 @@ import { Card } from '../atoms';
 import { StatItem } from '../molecules';
 import { SystemStats, HardwareConfig } from '@/lib/types/types';
 import { formatUptime } from '@/lib/helpers';
-import { Cpu, Clock, Activity, Flame, ShieldAlert } from 'lucide-react';
+import { Cpu, Clock, Activity, Flame, ShieldAlert, Cloud } from 'lucide-react';
 
 export interface SystemTelemetryPanelProps {
   stats: SystemStats;
@@ -26,7 +26,7 @@ export const SystemTelemetryPanel: React.FC<SystemTelemetryPanelProps> = ({ stat
             icon={<Cpu className="w-4 h-4" />}
           />
           <StatItem
-            label="Uptime"
+            label="Active Uptime"
             value={formatUptime(stats.uptimeSeconds)}
             icon={<Clock className="w-4 h-4" />}
           />
@@ -43,11 +43,11 @@ export const SystemTelemetryPanel: React.FC<SystemTelemetryPanelProps> = ({ stat
         </div>
       </Card>
 
-      {/* Hardware Pin Mapping */}
+      {/* Hardware Pin Mapping & Firebase Config */}
       <Card className="p-4">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
           <Cpu className="w-4 h-4 text-emerald-400" />
-          ESP32 Pinout Configuration
+          ESP32 Hardware & Cloud Target
         </h3>
         <div className="space-y-2 text-xs font-mono">
           <div className="flex items-center justify-between p-2 rounded-lg bg-slate-950/60 border border-slate-800">
@@ -69,9 +69,11 @@ export const SystemTelemetryPanel: React.FC<SystemTelemetryPanelProps> = ({ stat
             </span>
           </div>
           <div className="flex items-center justify-between p-2 rounded-lg bg-slate-950/60 border border-slate-800">
-            <span className="text-slate-400">Serial Baud / Loop Interval</span>
-            <span className="text-slate-300">
-              {config.baudRate} bps / {config.intervalMs}ms
+            <span className="text-slate-400 flex items-center gap-1.5">
+              <Cloud className="w-3.5 h-3.5 text-cyan-400" /> Firebase RTDB Target
+            </span>
+            <span className="px-2 py-0.5 rounded bg-cyan-950/50 text-cyan-300 border border-cyan-800/50 font-bold">
+              {config.firebasePath || '/live_status/Node_01'} ({config.intervalMs}ms)
             </span>
           </div>
         </div>

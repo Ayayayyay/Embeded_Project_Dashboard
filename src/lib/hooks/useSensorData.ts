@@ -1,20 +1,61 @@
-import { useEffect } from 'react';
+import { useEffect, useCallback, useState } from 'react';
+import { ref, onValue, off } from 'firebase/database';
+import { db } from '../firebase';
 import { useSensorStore } from '../store/sensorStore';
-import { useSimulator } from './useSimulator';
-import { useWebSerial } from './useWebSerial';
-import { ESP32_HARDWARE_CONFIG } from '../constants/sensor.constants';
+import { FIREBASE_NODE_PATH } from '../constants/sensor.constants';
+import { Node01Data } from '../types/telemetry';
 
-export function useSensorData() {
+export function useSensorData(nodePath: string = FIREBASE_NODE_PATH) {
   const store = useSensorStore();
-  const serial = useWebSerial({ baudRate: ESP32_HARDWARE_CONFIG.baudRate });
+  const [subscriptionKey, setSubscriptionKey] = useState<number>(0);
 
-  // Activate simulator if in SIMULATOR mode
-  useSimulator();
+  const setConnectionStatus = useSensorStore((s) => s.setConnectionStatus);
+  const addReadingFromNode = useSensorStore((s) => s.addReadingFromNode);
+  const addTelemetryLog = useSensorStore((s) => s.addTelemetryLog);
 
-  // Keep track of uptime ticker
+  const reconnect = useCallback(() => {
+    setConnectionStatus('CONNECTING', null);
+    addTelemetryLog(`Reconnecting to Firebase path "/${nodePath}"...`, 'info');
+    setSubscriptionKey((prev) => prev + 1);
+  }, [nodePath, setConnectionStatus, addTelemetryLog]);
+
+  // Firebase Realtime Database subscription (dynamically listening to nodePath)
+  useEffect(() => {
+    setConnectionStatus('CONNECTING', null);
+    addTelemetryLog(`Connecting to Firebase node: /${nodePath}`, 'info');
+    const nodeRef = ref(db, nodePath);
+
+    const unsubscribe = onValue(
+      nodeRef,
+      (snapshot) => {
+        if (snapshot.exists()) {
+          const rawData = snapshot.val();
+          addReadingFromNode(rawData);
+        } else {
+          setConnectionStatus('CONNECTING', null);
+          addTelemetryLog(
+            `Connected to Firebase. Path "/${nodePath}" has no active data yet. Waiting for ESP32...`,
+            'info'
+          );
+        }
+      },
+      (error) => {
+        console.error('Firebase RTDB error:', error);
+        setConnectionStatus('ERROR', error.message);
+        addTelemetryLog(`[Firebase ERROR] ${error.message}`, 'error');
+      }
+    );
+
+    return () => {
+      off(nodeRef);
+      unsubscribe();
+    };
+  }, [subscriptionKey, nodePath, setConnectionStatus, addReadingFromNode, addTelemetryLog]);
+
+  // Session uptime timer
   useEffect(() => {
     const timer = setInterval(() => {
-      if (store.connectionMode !== 'DISCONNECTED' && !store.isPaused) {
+      if (store.connectionStatus === 'CONNECTED' && !store.isPaused) {
         useSensorStore.setState((s) => ({
           stats: {
             ...s.stats,
@@ -25,10 +66,10 @@ export function useSensorData() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [store.connectionMode, store.isPaused]);
+  }, [store.connectionStatus, store.isPaused]);
 
   return {
     ...store,
-    serial,
+    reconnect,
   };
 }

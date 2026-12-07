@@ -1,7 +1,8 @@
 export type PirState = 'DETECTED' | 'CLEAR';
 
 export interface SensorReading {
-  timestamp: string;          // ISO string or formatted time e.g. "21:30:15"
+  timestamp: string;          // Formatted time e.g. "12:30:15"
+  raw?: Record<string, any>;  // Raw dynamic payload from Firebase RTDB
   pir: PirState;
   ldrRaw: number;             // Inverted analog value: 0 - 4095
   lightPercent: number;       // 0.0 - 100.0%
@@ -10,14 +11,17 @@ export interface SensorReading {
   hasDhtError?: boolean;
 }
 
-export type ConnectionMode = 'DISCONNECTED' | 'SERIAL' | 'SIMULATOR';
+export type ConnectionStatus = 'CONNECTED' | 'CONNECTING' | 'DISCONNECTED' | 'ERROR';
 
-export interface SerialLogEntry {
+export interface TelemetryLogEntry {
   id: string;
   timestamp: string;
   rawText: string;
   type: 'info' | 'data' | 'error';
 }
+
+// For backwards compatibility if imported elsewhere
+export type SerialLogEntry = TelemetryLogEntry;
 
 export interface SystemStats {
   totalReadings: number;
@@ -36,4 +40,5 @@ export interface HardwareConfig {
   dhtType: string;
   baudRate: number;
   intervalMs: number;
+  firebasePath?: string;
 }

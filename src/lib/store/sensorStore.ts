@@ -1,20 +1,24 @@
 import { create } from 'zustand';
-import { SensorReading, ConnectionMode, SerialLogEntry, SystemStats } from '../types/types';
-import { MAX_HISTORY_POINTS, MAX_SERIAL_LOGS } from '../constants/sensor.constants';
+import { SensorReading, ConnectionStatus, TelemetryLogEntry, SystemStats } from '../types/types';
+import { MAX_HISTORY_POINTS, MAX_TELEMETRY_LOGS } from '../constants/sensor.constants';
 
 interface SensorStoreState {
   currentReading: SensorReading | null;
+  rawPayload: Record<string, any> | null;
   history: SensorReading[];
-  connectionMode: ConnectionMode;
-  serialLogs: SerialLogEntry[];
+  connectionStatus: ConnectionStatus;
+  firebaseError: string | null;
+  lastUpdated: string | null;
+  telemetryLogs: TelemetryLogEntry[];
   stats: SystemStats;
   isPaused: boolean;
 
   // Actions
-  addReading: (reading: SensorReading) => void;
-  setConnectionMode: (mode: ConnectionMode) => void;
-  addSerialLog: (rawText: string, type?: 'info' | 'data' | 'error') => void;
+  addReadingFromNode: (data: any) => void;
+  setConnectionStatus: (status: ConnectionStatus, error?: string | null) => void;
+  addTelemetryLog: (rawText: string, type?: 'info' | 'data' | 'error') => void;
   clearLogs: () => void;
+  clearHistory: () => void;
   togglePause: () => void;
   resetStats: () => void;
 }
@@ -31,33 +35,79 @@ const initialStats: SystemStats = {
 
 export const useSensorStore = create<SensorStoreState>((set) => ({
   currentReading: null,
+  rawPayload: null,
   history: [],
-  connectionMode: 'SIMULATOR', // Default to active simulator so dashboard works out-of-the-box!
-  serialLogs: [
+  connectionStatus: 'CONNECTING',
+  firebaseError: null,
+  lastUpdated: null,
+  telemetryLogs: [
     {
       id: 'init-1',
-      timestamp: new Date().toLocaleTimeString(),
-      rawText: 'System Initialized: Reading PIR, LDR, and DHT11...',
-      type: 'info',
-    },
-    {
-      id: 'init-2',
-      timestamp: new Date().toLocaleTimeString(),
-      rawText: '--------------------------------------------------',
+      timestamp: new Date().toLocaleTimeString('en-US', { hour12: false }),
+      rawText: 'Firebase RTDB initialized. Listening for telemetry...',
       type: 'info',
     },
   ],
   stats: initialStats,
   isPaused: false,
 
-  addReading: (reading) =>
+  addReadingFromNode: (data: any) =>
     set((state) => {
-      if (state.isPaused) return state;
+      const now = new Date().toLocaleTimeString('en-US', { hour12: false });
+      const rawObject: Record<string, any> =
+        typeof data === 'object' && data !== null ? data : { value: data };
+
+      // Safe extraction for standard sensors (with fallbacks if node sends different schema)
+      const isDetected = rawObject.pir === 1 || rawObject.pir === 'DETECTED';
+      const pirState = isDetected ? 'DETECTED' : 'CLEAR';
+      const ldrRaw = typeof rawObject.ldr_raw === 'number' ? rawObject.ldr_raw : 0;
+      const lightPercent = typeof rawObject.ldr_percent === 'number' ? rawObject.ldr_percent : 0;
+      const temperature = typeof rawObject.temp === 'number' ? rawObject.temp : 0;
+      const humidity = typeof rawObject.hum === 'number' ? rawObject.hum : 0;
+      const hasDhtError = isNaN(temperature) || isNaN(humidity);
+
+      const reading: SensorReading = {
+        timestamp: now,
+        raw: rawObject,
+        pir: pirState,
+        ldrRaw,
+        lightPercent,
+        temperature,
+        humidity,
+        hasDhtError,
+      };
+
+      // Format dynamic log text covering all received keys
+      const keys = Object.keys(rawObject);
+      const dynamicSummary = keys
+        .map((k) => `${k}: ${typeof rawObject[k] === 'object' ? JSON.stringify(rawObject[k]) : rawObject[k]}`)
+        .join(' | ');
+      const logText = `[Telemetry] ${dynamicSummary || 'Empty packet'}`;
+
+      const newLogEntry: TelemetryLogEntry = {
+        id: `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+        timestamp: now,
+        rawText: logText,
+        type: 'data',
+      };
+
+      const updatedLogs = [newLogEntry, ...state.telemetryLogs].slice(0, MAX_TELEMETRY_LOGS);
+
+      if (state.isPaused) {
+        return {
+          currentReading: reading,
+          rawPayload: rawObject,
+          connectionStatus: 'CONNECTED',
+          lastUpdated: now,
+          firebaseError: null,
+          telemetryLogs: updatedLogs,
+        };
+      }
 
       const newHistory = [...state.history, reading].slice(-MAX_HISTORY_POINTS);
       const newTotal = state.stats.totalReadings + 1;
 
-      // Running averages
+      // Running averages & min/max
       const newAvgTemp =
         state.stats.totalReadings === 0
           ? reading.temperature
@@ -84,12 +134,16 @@ export const useSensorStore = create<SensorStoreState>((set) => ({
           ? reading.temperature
           : Math.min(state.stats.minTemperature, reading.temperature);
 
-      const lastMotion =
-        reading.pir === 'DETECTED' ? reading.timestamp : state.stats.lastMotionTime;
+      const lastMotion = isDetected ? reading.timestamp : state.stats.lastMotionTime;
 
       return {
         currentReading: reading,
+        rawPayload: rawObject,
         history: newHistory,
+        connectionStatus: 'CONNECTED',
+        lastUpdated: now,
+        firebaseError: null,
+        telemetryLogs: updatedLogs,
         stats: {
           ...state.stats,
           totalReadings: newTotal,
@@ -102,25 +156,28 @@ export const useSensorStore = create<SensorStoreState>((set) => ({
       };
     }),
 
-  setConnectionMode: (mode) =>
+  setConnectionStatus: (status, error = null) =>
     set({
-      connectionMode: mode,
+      connectionStatus: status,
+      firebaseError: error,
     }),
 
-  addSerialLog: (rawText, type = 'data') =>
+  addTelemetryLog: (rawText, type = 'data') =>
     set((state) => {
-      const entry: SerialLogEntry = {
+      const entry: TelemetryLogEntry = {
         id: `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
         timestamp: new Date().toLocaleTimeString('en-US', { hour12: false }),
         rawText,
         type,
       };
       return {
-        serialLogs: [entry, ...state.serialLogs].slice(0, MAX_SERIAL_LOGS),
+        telemetryLogs: [entry, ...state.telemetryLogs].slice(0, MAX_TELEMETRY_LOGS),
       };
     }),
 
-  clearLogs: () => set({ serialLogs: [] }),
+  clearLogs: () => set({ telemetryLogs: [] }),
+
+  clearHistory: () => set({ history: [] }),
 
   togglePause: () => set((state) => ({ isPaused: !state.isPaused })),
 
